@@ -1,0 +1,2 @@
+# Uses the standard Flutter rules to check the code for common mistakes.
+include: package:flutter_lints/flutter.yaml
