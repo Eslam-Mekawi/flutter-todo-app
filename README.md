@@ -15,6 +15,13 @@ A simple To-Do app built with Flutter and Dart.
 3. Run `flutter pub get`
 4. Run `flutter run`
 
+## Project layout
+
+- `lib/main.dart`: the screen and app entry point
+- `lib/todo.dart`: the Todo model
+- `lib/todo_storage.dart`: saving and loading tasks on the device
+- `test/todo_test.dart`: unit tests for the model
+
 ## Status
 
-Practice project, work in progress.
+Practice project, work in progress. Next ideas: due dates, search, and a filter for done tasks.
