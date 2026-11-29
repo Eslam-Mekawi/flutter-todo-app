@@ -1,10 +1,12 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
+import 'todo.dart';
+import 'todo_storage.dart';
+
+/// The app starts here. runApp() shows our first widget on the screen.
 void main() => runApp(const TodoApp());
 
+/// The root of the app. It sets the app title and the theme (colors).
 class TodoApp extends StatelessWidget {
   const TodoApp({super.key});
 
@@ -21,18 +23,8 @@ class TodoApp extends StatelessWidget {
   }
 }
 
-class Todo {
-  Todo({required this.title, this.done = false});
-
-  String title;
-  bool done;
-
-  Map<String, dynamic> toJson() => {'title': title, 'done': done};
-
-  factory Todo.fromJson(Map<String, dynamic> json) =>
-      Todo(title: json['title'] as String, done: json['done'] as bool);
-}
-
+/// The main screen. It is a StatefulWidget because the list of tasks
+/// changes while the app runs (we add, edit, check and delete tasks).
 class TodoPage extends StatefulWidget {
   const TodoPage({super.key});
 
@@ -41,37 +33,39 @@ class TodoPage extends StatefulWidget {
 }
 
 class _TodoPageState extends State<TodoPage> {
-  static const _storageKey = 'todos';
+  /// Handles saving and loading tasks on the phone.
+  final _storage = TodoStorage();
+
+  /// The tasks shown on the screen.
   final List<Todo> _todos = [];
 
   @override
   void initState() {
     super.initState();
+    // When the screen opens, load the tasks that were saved before.
     _load();
   }
 
+  /// Loads saved tasks and shows them.
   Future<void> _load() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_storageKey);
-    if (raw == null) return;
-    final list = (jsonDecode(raw) as List)
-        .map((e) => Todo.fromJson(e as Map<String, dynamic>))
-        .toList();
-    setState(() => _todos.addAll(list));
+    final saved = await _storage.load();
+    // If the screen was closed while loading, do nothing.
+    if (!mounted) return;
+    // setState tells Flutter to redraw the screen with the new data.
+    setState(() => _todos.addAll(saved));
   }
 
-  Future<void> _save() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
-      _storageKey,
-      jsonEncode(_todos.map((t) => t.toJson()).toList()),
-    );
-  }
+  /// Saves the current list. We call this after every change.
+  Future<void> _save() => _storage.save(_todos);
 
+  /// Shows a dialog to add a new task, or to edit one when [index] is given.
   Future<void> _showEditor({int? index}) async {
+    // The text box starts empty for a new task, or with the old title for edit.
     final controller = TextEditingController(
       text: index == null ? '' : _todos[index].title,
     );
+
+    // showDialog waits until the user closes the dialog and returns the text.
     final result = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
@@ -94,23 +88,28 @@ class _TodoPageState extends State<TodoPage> {
         ],
       ),
     );
+
+    // Ignore empty text or a cancelled dialog.
     final title = result?.trim() ?? '';
     if (title.isEmpty) return;
+
     setState(() {
       if (index == null) {
-        _todos.add(Todo(title: title));
+        _todos.add(Todo(title: title)); // add a new task
       } else {
-        _todos[index].title = title;
+        _todos[index].title = title; // change the old task
       }
     });
     await _save();
   }
 
+  /// Marks a task as done, or not done.
   Future<void> _toggle(int index) async {
     setState(() => _todos[index].done = !_todos[index].done);
     await _save();
   }
 
+  /// Deletes a task.
   Future<void> _delete(int index) async {
     setState(() => _todos.removeAt(index));
     await _save();
@@ -120,6 +119,7 @@ class _TodoPageState extends State<TodoPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('My Tasks')),
+      // If the list is empty show a message, otherwise show the list.
       body: _todos.isEmpty
           ? const Center(child: Text('No tasks yet. Tap + to add one.'))
           : ListView.builder(
@@ -127,10 +127,12 @@ class _TodoPageState extends State<TodoPage> {
               itemBuilder: (context, index) {
                 final todo = _todos[index];
                 return ListTile(
+                  // The checkbox marks the task as done.
                   leading: Checkbox(
                     value: todo.done,
                     onChanged: (_) => _toggle(index),
                   ),
+                  // Done tasks get a line through the text.
                   title: Text(
                     todo.title,
                     style: TextStyle(
@@ -138,7 +140,9 @@ class _TodoPageState extends State<TodoPage> {
                           todo.done ? TextDecoration.lineThrough : null,
                     ),
                   ),
+                  // Tap the task to edit it.
                   onTap: () => _showEditor(index: index),
+                  // The trash icon deletes the task.
                   trailing: IconButton(
                     icon: const Icon(Icons.delete_outline),
                     onPressed: () => _delete(index),
@@ -146,6 +150,7 @@ class _TodoPageState extends State<TodoPage> {
                 );
               },
             ),
+      // The + button opens the dialog to add a new task.
       floatingActionButton: FloatingActionButton(
         onPressed: () => _showEditor(),
         child: const Icon(Icons.add),
