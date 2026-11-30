@@ -112,8 +112,27 @@ class _TodoPageState extends State<TodoPage> {
 
   /// Deletes a task.
   Future<void> _delete(int index) async {
+    // Keep the task so we can put it back if the user taps Undo.
+    final removed = _todos[index];
     setState(() => _todos.removeAt(index));
     await _save();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('Deleted "${removed.title}"'),
+          action: SnackBarAction(
+            label: 'Undo',
+            onPressed: () async {
+              // Put the task back in its old place (or at the end).
+              final at = index > _todos.length ? _todos.length : index;
+              setState(() => _todos.insert(at, removed));
+              await _save();
+            },
+          ),
+        ),
+      );
   }
 
   @override
