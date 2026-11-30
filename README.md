@@ -9,6 +9,8 @@ A simple To-Do app built with Flutter and Dart.
 - Swipe a task to the left to delete it, with an Undo button
 - A progress bar at the top shows how many tasks are done
 - Small animations: rows fade in, the empty screen fades in and out
+- Optional due date for each task (red when overdue)
+- Filter buttons: All, Not done, Done
 - Tasks are saved on the device (shared_preferences)
 
 ## Run it
@@ -22,10 +24,10 @@ A simple To-Do app built with Flutter and Dart.
 
 - `lib/main.dart`: the screen and app entry point
 - `lib/task_tile.dart`: one task row (card, checkbox, animations)
-- `lib/todo.dart`: the Todo model
+- `lib/todo.dart`: the Todo model (title, done, due date)
 - `lib/todo_storage.dart`: saving and loading tasks on the device
 - `test/todo_test.dart`: unit tests for the model
 
 ## Status
 
-Practice project, work in progress. Next ideas: due dates, search, and a filter for done tasks.
+Practice project, work in progress. Next ideas: search and sorting by due date.
