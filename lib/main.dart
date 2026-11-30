@@ -120,10 +120,14 @@ class _TodoPageState extends State<TodoPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('My Tasks')),
-      // If the list is empty show a message, otherwise show the list.
-      body: _todos.isEmpty
-          ? const Center(child: Text('No tasks yet. Tap + to add one.'))
-          : ListView.builder(
+      // AnimatedSwitcher fades between the empty message and the list.
+      // Each child needs a different key so Flutter knows it changed.
+      body: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 300),
+        child: _todos.isEmpty
+            ? const _EmptyState(key: ValueKey('empty'))
+            : ListView.builder(
+              key: const ValueKey('list'),
               itemCount: _todos.length,
               itemBuilder: (context, index) {
                 final todo = _todos[index];
@@ -153,10 +157,34 @@ class _TodoPageState extends State<TodoPage> {
                 );
               },
             ),
+      ),
       // The + button opens the dialog to add a new task.
       floatingActionButton: FloatingActionButton(
         onPressed: () => _showEditor(),
         child: const Icon(Icons.add),
+      ),
+    );
+  }
+}
+
+/// Friendly message shown when there are no tasks yet.
+class _EmptyState extends StatelessWidget {
+  const _EmptyState({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.checklist,
+            size: 72,
+            color: Theme.of(context).colorScheme.primary,
+          ),
+          const SizedBox(height: 12),
+          const Text('No tasks yet. Tap + to add one.'),
+        ],
       ),
     );
   }
