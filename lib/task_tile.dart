@@ -41,6 +41,15 @@ class TaskTile extends StatelessWidget {
           ),
           child: Text(todo.title),
         ),
+        // Show the due date under the title. It is red when overdue.
+        subtitle: todo.dueDate == null
+            ? null
+            : Text(
+                'Due ${formatDate(todo.dueDate!)}',
+                style: TextStyle(
+                  color: todo.isOverdue ? Colors.red : Colors.grey,
+                ),
+              ),
         // Tap the task to edit it.
         onTap: onEdit,
         // The trash icon deletes the task.
