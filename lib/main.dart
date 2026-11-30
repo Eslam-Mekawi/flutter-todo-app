@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'task_tile.dart';
 import 'todo.dart';
 import 'todo_storage.dart';
 
@@ -126,26 +127,28 @@ class _TodoPageState extends State<TodoPage> {
               itemCount: _todos.length,
               itemBuilder: (context, index) {
                 final todo = _todos[index];
-                return ListTile(
-                  // The checkbox marks the task as done.
-                  leading: Checkbox(
-                    value: todo.done,
-                    onChanged: (_) => _toggle(index),
-                  ),
-                  // Done tasks get a line through the text.
-                  title: Text(
-                    todo.title,
-                    style: TextStyle(
-                      decoration:
-                          todo.done ? TextDecoration.lineThrough : null,
+                // Dismissible lets the user swipe a task to the left to delete it.
+                return Dismissible(
+                  key: ObjectKey(todo),
+                  direction: DismissDirection.endToStart,
+                  // The red area that appears behind the task while swiping.
+                  background: Container(
+                    margin:
+                        const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                    padding: const EdgeInsets.only(right: 24),
+                    alignment: Alignment.centerRight,
+                    decoration: BoxDecoration(
+                      color: Colors.red.shade400,
+                      borderRadius: BorderRadius.circular(12),
                     ),
+                    child: const Icon(Icons.delete, color: Colors.white),
                   ),
-                  // Tap the task to edit it.
-                  onTap: () => _showEditor(index: index),
-                  // The trash icon deletes the task.
-                  trailing: IconButton(
-                    icon: const Icon(Icons.delete_outline),
-                    onPressed: () => _delete(index),
+                  onDismissed: (_) => _delete(index),
+                  child: TaskTile(
+                    todo: todo,
+                    onToggle: () => _toggle(index),
+                    onEdit: () => _showEditor(index: index),
+                    onDelete: () => _delete(index),
                   ),
                 );
               },
