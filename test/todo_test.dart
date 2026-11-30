@@ -15,4 +15,22 @@ void main() {
     expect(copy.title, 'Build the To-Do app');
     expect(copy.done, true);
   });
+
+  test('the due date survives toJson and fromJson', () {
+    final todo = Todo(title: 'Pay bill', dueDate: DateTime(2026, 12, 5));
+    final copy = Todo.fromJson(todo.toJson());
+    expect(copy.dueDate, DateTime(2026, 12, 5));
+  });
+
+  test('an old saved task without a due date still loads', () {
+    final copy = Todo.fromJson({'title': 'Old task', 'done': false});
+    expect(copy.dueDate, null);
+  });
+
+  test('a task with a past due date is overdue until it is done', () {
+    final todo = Todo(title: 'Late', dueDate: DateTime(2020, 1, 1));
+    expect(todo.isOverdue, true);
+    todo.done = true;
+    expect(todo.isOverdue, false);
+  });
 }
