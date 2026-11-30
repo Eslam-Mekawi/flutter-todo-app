@@ -21,7 +21,7 @@ class TaskTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textStyle = Theme.of(context).textTheme.titleMedium!;
-    return Card(
+    final card = Card(
       // Space around the card so the rows do not touch each other.
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       child: ListTile(
@@ -49,6 +49,22 @@ class TaskTile extends StatelessWidget {
           onPressed: onDelete,
         ),
       ),
+    );
+
+    // TweenAnimationBuilder runs a small animation when the row first
+    // appears: it fades in and slides up a little.
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 350),
+      curve: Curves.easeOut,
+      builder: (context, value, child) => Opacity(
+        opacity: value,
+        child: Transform.translate(
+          offset: Offset(0, 16 * (1 - value)),
+          child: child,
+        ),
+      ),
+      child: card,
     );
   }
 }
