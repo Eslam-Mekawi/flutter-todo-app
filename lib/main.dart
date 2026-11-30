@@ -135,10 +135,28 @@ class _TodoPageState extends State<TodoPage> {
       );
   }
 
+  /// How much of the list is done, from 0.0 to 1.0.
+  double get _progress => _todos.isEmpty
+      ? 0
+      : _todos.where((t) => t.done).length / _todos.length;
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('My Tasks')),
+      appBar: AppBar(
+        title: const Text('My Tasks'),
+        centerTitle: true,
+        // A thin bar under the title that shows how many tasks are done.
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(4),
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: _progress),
+            duration: const Duration(milliseconds: 400),
+            builder: (context, value, _) =>
+                LinearProgressIndicator(value: value),
+          ),
+        ),
+      ),
       // AnimatedSwitcher fades between the empty message and the list.
       // Each child needs a different key so Flutter knows it changed.
       body: AnimatedSwitcher(
@@ -178,9 +196,10 @@ class _TodoPageState extends State<TodoPage> {
             ),
       ),
       // The + button opens the dialog to add a new task.
-      floatingActionButton: FloatingActionButton(
+      floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showEditor(),
-        child: const Icon(Icons.add),
+        icon: const Icon(Icons.add),
+        label: const Text('Add task'),
       ),
     );
   }
