@@ -24,6 +24,9 @@ class TodoApp extends StatelessWidget {
   }
 }
 
+/// Which tasks to show in the list.
+enum TodoFilter { all, active, done }
+
 /// The main screen. It is a StatefulWidget because the list of tasks
 /// changes while the app runs (we add, edit, check and delete tasks).
 class TodoPage extends StatefulWidget {
@@ -39,6 +42,9 @@ class _TodoPageState extends State<TodoPage> {
 
   /// The tasks shown on the screen.
   final List<Todo> _todos = [];
+
+  /// The filter chosen with the buttons above the list.
+  TodoFilter _filter = TodoFilter.all;
 
   @override
   void initState() {
@@ -183,6 +189,18 @@ class _TodoPageState extends State<TodoPage> {
       );
   }
 
+  /// The tasks that match the current filter.
+  List<Todo> get _visible {
+    switch (_filter) {
+      case TodoFilter.active:
+        return _todos.where((t) => !t.done).toList();
+      case TodoFilter.done:
+        return _todos.where((t) => t.done).toList();
+      case TodoFilter.all:
+        return _todos;
+    }
+  }
+
   /// How much of the list is done, from 0.0 to 1.0.
   double get _progress => _todos.isEmpty
       ? 0
@@ -190,6 +208,7 @@ class _TodoPageState extends State<TodoPage> {
 
   @override
   Widget build(BuildContext context) {
+    final visible = _visible;
     return Scaffold(
       appBar: AppBar(
         title: const Text('My Tasks'),
@@ -207,15 +226,39 @@ class _TodoPageState extends State<TodoPage> {
       ),
       // AnimatedSwitcher fades between the empty message and the list.
       // Each child needs a different key so Flutter knows it changed.
-      body: AnimatedSwitcher(
+      body: Column(
+        children: [
+          // Three buttons: show all tasks, only open tasks, or only done tasks.
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            child: SegmentedButton<TodoFilter>(
+              segments: const [
+                ButtonSegment(value: TodoFilter.all, label: Text('All')),
+                ButtonSegment(value: TodoFilter.active, label: Text('Not done')),
+                ButtonSegment(value: TodoFilter.done, label: Text('Done')),
+              ],
+              selected: {_filter},
+              onSelectionChanged: (selection) =>
+                  setState(() => _filter = selection.first),
+            ),
+          ),
+          Expanded(
+            child: AnimatedSwitcher(
         duration: const Duration(milliseconds: 300),
-        child: _todos.isEmpty
-            ? const _EmptyState(key: ValueKey('empty'))
+        child: visible.isEmpty
+            ? _EmptyState(
+                key: ValueKey('empty-$_filter'),
+                message: _todos.isEmpty
+                    ? 'No tasks yet. Tap + to add one.'
+                    : 'No tasks in this filter.',
+              )
             : ListView.builder(
               key: const ValueKey('list'),
-              itemCount: _todos.length,
+              itemCount: visible.length,
               itemBuilder: (context, index) {
-                final todo = _todos[index];
+                final todo = visible[index];
+                // The place of this task in the full list (the list may be filtered).
+                final realIndex = _todos.indexOf(todo);
                 // Dismissible lets the user swipe a task to the left to delete it.
                 return Dismissible(
                   key: ObjectKey(todo),
@@ -232,16 +275,18 @@ class _TodoPageState extends State<TodoPage> {
                     ),
                     child: const Icon(Icons.delete, color: Colors.white),
                   ),
-                  onDismissed: (_) => _delete(index),
+                  onDismissed: (_) => _delete(realIndex),
                   child: TaskTile(
                     todo: todo,
-                    onToggle: () => _toggle(index),
-                    onEdit: () => _showEditor(index: index),
-                    onDelete: () => _delete(index),
+                    onToggle: () => _toggle(realIndex),
+                    onEdit: () => _showEditor(index: realIndex),
+                    onDelete: () => _delete(realIndex),
                   ),
                 );
               },
             ),
+          ),
+        ],
       ),
       // The + button opens the dialog to add a new task.
       floatingActionButton: FloatingActionButton.extended(
@@ -253,9 +298,12 @@ class _TodoPageState extends State<TodoPage> {
   }
 }
 
-/// Friendly message shown when there are no tasks yet.
+/// Friendly message shown when there is nothing to list.
 class _EmptyState extends StatelessWidget {
-  const _EmptyState({super.key});
+  const _EmptyState({super.key, required this.message});
+
+  /// The text under the icon.
+  final String message;
 
   @override
   Widget build(BuildContext context) {
@@ -269,7 +317,7 @@ class _EmptyState extends StatelessWidget {
             color: Theme.of(context).colorScheme.primary,
           ),
           const SizedBox(height: 12),
-          const Text('No tasks yet. Tap + to add one.'),
+          Text(message),
         ],
       ),
     );
