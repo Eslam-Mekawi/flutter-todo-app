@@ -65,28 +65,75 @@ class _TodoPageState extends State<TodoPage> {
     final controller = TextEditingController(
       text: index == null ? '' : _todos[index].title,
     );
+    // The due date picked in the dialog. null means no due date.
+    DateTime? dueDate = index == null ? null : _todos[index].dueDate;
 
     // showDialog waits until the user closes the dialog and returns the text.
     final result = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(index == null ? 'New task' : 'Edit task'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          decoration: const InputDecoration(hintText: 'What needs to be done?'),
-          onSubmitted: (value) => Navigator.of(context).pop(value),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(controller.text),
-            child: const Text('Save'),
-          ),
-        ],
+      // StatefulBuilder lets the dialog redraw itself when a date is picked.
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          final current = dueDate;
+          return AlertDialog(
+            title: Text(index == null ? 'New task' : 'Edit task'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: controller,
+                  autofocus: true,
+                  decoration:
+                      const InputDecoration(hintText: 'What needs to be done?'),
+                  onSubmitted: (value) => Navigator.of(context).pop(value),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        current == null
+                            ? 'No due date'
+                            : 'Due: ${formatDate(current)}',
+                      ),
+                    ),
+                    // Opens the built-in date picker.
+                    IconButton(
+                      icon: const Icon(Icons.event),
+                      onPressed: () async {
+                        final picked = await showDatePicker(
+                          context: context,
+                          initialDate: current ?? DateTime.now(),
+                          firstDate: DateTime(2020),
+                          lastDate: DateTime(2100),
+                        );
+                        if (picked != null) {
+                          setDialogState(() => dueDate = picked);
+                        }
+                      },
+                    ),
+                    // Removes the due date again.
+                    if (current != null)
+                      IconButton(
+                        icon: const Icon(Icons.clear),
+                        onPressed: () => setDialogState(() => dueDate = null),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(context).pop(controller.text),
+                child: const Text('Save'),
+              ),
+            ],
+          );
+        },
       ),
     );
 
@@ -96,9 +143,10 @@ class _TodoPageState extends State<TodoPage> {
 
     setState(() {
       if (index == null) {
-        _todos.add(Todo(title: title)); // add a new task
+        _todos.add(Todo(title: title, dueDate: dueDate)); // add a new task
       } else {
         _todos[index].title = title; // change the old task
+        _todos[index].dueDate = dueDate; // change the due date
       }
     });
     await _save();
