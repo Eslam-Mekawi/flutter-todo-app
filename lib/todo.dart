@@ -50,3 +50,19 @@ String formatDate(DateTime d) {
   final day = d.day.toString().padLeft(2, '0');
   return '${d.year}-$month-$day';
 }
+
+/// Puts the tasks in the order we show them in the list:
+/// tasks with a due date first (the nearest date first),
+/// and tasks without a date at the end.
+List<Todo> sortedByDueDate(List<Todo> todos) {
+  final list = List<Todo>.of(todos);
+  list.sort((a, b) {
+    final dateA = a.dueDate;
+    final dateB = b.dueDate;
+    if (dateA == null && dateB == null) return 0;
+    if (dateA == null) return 1; // no date: goes after the others
+    if (dateB == null) return -1;
+    return dateA.compareTo(dateB); // the nearest date first
+  });
+  return list;
+}
