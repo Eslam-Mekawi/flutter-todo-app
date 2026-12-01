@@ -46,6 +46,12 @@ class _TodoPageState extends State<TodoPage> {
   /// The filter chosen with the buttons above the list.
   TodoFilter _filter = TodoFilter.all;
 
+  /// The text typed in the search box. An empty text means "show all".
+  String _search = '';
+
+  /// Lets us read and clear the search box.
+  final TextEditingController _searchController = TextEditingController();
+
   @override
   void initState() {
     super.initState();
@@ -64,6 +70,13 @@ class _TodoPageState extends State<TodoPage> {
 
   /// Saves the current list. We call this after every change.
   Future<void> _save() => _storage.save(_todos);
+
+  @override
+  void dispose() {
+    // Free the search box when the screen is closed.
+    _searchController.dispose();
+    super.dispose();
+  }
 
   /// Shows a dialog to add a new task, or to edit one when [index] is given.
   Future<void> _showEditor({int? index}) async {
@@ -189,15 +202,24 @@ class _TodoPageState extends State<TodoPage> {
       );
   }
 
-  /// The tasks that match the current filter, sorted by due date.
+  /// The tasks whose title contains the search text.
+  /// When the search box is empty we return the list as it is.
+  List<Todo> _searchIn(List<Todo> list) {
+    final text = _search.trim().toLowerCase();
+    if (text.isEmpty) return list;
+    return list.where((t) => t.title.toLowerCase().contains(text)).toList();
+  }
+
+  /// The tasks that match the current filter and the search text,
+  /// sorted by due date.
   List<Todo> get _visible {
     switch (_filter) {
       case TodoFilter.active:
-        return sortedByDueDate(_todos.where((t) => !t.done).toList());
+        return sortedByDueDate(_searchIn(_todos.where((t) => !t.done).toList()));
       case TodoFilter.done:
-        return sortedByDueDate(_todos.where((t) => t.done).toList());
+        return sortedByDueDate(_searchIn(_todos.where((t) => t.done).toList()));
       case TodoFilter.all:
-        return sortedByDueDate(_todos);
+        return sortedByDueDate(_searchIn(_todos));
     }
   }
 
@@ -242,6 +264,32 @@ class _TodoPageState extends State<TodoPage> {
                   setState(() => _filter = selection.first),
             ),
           ),
+          // A small box to find a task by its title.
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+            child: TextField(
+              controller: _searchController,
+              onChanged: (value) => setState(() => _search = value),
+              decoration: InputDecoration(
+                hintText: 'Search tasks',
+                isDense: true,
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: _search.isEmpty
+                    ? null
+                    : IconButton(
+                        icon: const Icon(Icons.clear),
+                        tooltip: 'Clear search',
+                        onPressed: () {
+                          _searchController.clear();
+                          setState(() => _search = '');
+                        },
+                      ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+          ),
           Expanded(
             child: AnimatedSwitcher(
         duration: const Duration(milliseconds: 300),
@@ -250,7 +298,9 @@ class _TodoPageState extends State<TodoPage> {
                 key: ValueKey('empty-$_filter'),
                 message: _todos.isEmpty
                     ? 'No tasks yet. Tap + to add one.'
-                    : 'No tasks in this filter.',
+                    : _search.trim().isEmpty
+                        ? 'No tasks in this filter.'
+                        : 'No tasks match your search.',
               )
             : ListView.builder(
               key: const ValueKey('list'),
