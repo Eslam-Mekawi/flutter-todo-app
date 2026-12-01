@@ -11,6 +11,8 @@ A simple To-Do app built with Flutter and Dart.
 - Small animations: rows fade in, the empty screen fades in and out
 - Optional due date for each task (red when overdue)
 - Filter buttons: All, Not done, Done
+- A search box to find a task by its title
+- Tasks are sorted by due date (the nearest date first, tasks without a date at the end)
 - Tasks are saved on the device (shared_preferences)
 
 ## Run it
@@ -30,4 +32,4 @@ A simple To-Do app built with Flutter and Dart.
 
 ## Status
 
-Practice project, work in progress. Next ideas: search and sorting by due date.
+Practice project, work in progress. Next ideas: dark mode and a reminder when a task is due.
