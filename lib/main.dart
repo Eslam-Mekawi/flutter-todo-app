@@ -189,15 +189,15 @@ class _TodoPageState extends State<TodoPage> {
       );
   }
 
-  /// The tasks that match the current filter.
+  /// The tasks that match the current filter, sorted by due date.
   List<Todo> get _visible {
     switch (_filter) {
       case TodoFilter.active:
-        return _todos.where((t) => !t.done).toList();
+        return sortedByDueDate(_todos.where((t) => !t.done).toList());
       case TodoFilter.done:
-        return _todos.where((t) => t.done).toList();
+        return sortedByDueDate(_todos.where((t) => t.done).toList());
       case TodoFilter.all:
-        return _todos;
+        return sortedByDueDate(_todos);
     }
   }
 
@@ -323,3 +323,4 @@ class _EmptyState extends StatelessWidget {
     );
   }
 }
+
