@@ -33,4 +33,23 @@ void main() {
     todo.done = true;
     expect(todo.isOverdue, false);
   });
+
+  test('sorting puts the nearest due date first', () {
+    final tasks = [
+      Todo(title: 'No date'),
+      Todo(title: 'Later', dueDate: DateTime(2026, 12, 20)),
+      Todo(title: 'Sooner', dueDate: DateTime(2026, 12, 5)),
+    ];
+    final sorted = sortedByDueDate(tasks);
+    expect(sorted.map((t) => t.title).toList(), ['Sooner', 'Later', 'No date']);
+  });
+
+  test('sorting does not change the original list', () {
+    final tasks = [
+      Todo(title: 'No date'),
+      Todo(title: 'Sooner', dueDate: DateTime(2026, 12, 5)),
+    ];
+    sortedByDueDate(tasks);
+    expect(tasks.first.title, 'No date');
+  });
 }
