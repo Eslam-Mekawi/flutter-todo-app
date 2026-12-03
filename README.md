@@ -13,6 +13,7 @@ A simple To-Do app built with Flutter and Dart.
 - Filter buttons: All, Not done, Done
 - A search box to find a task by its title
 - Tasks are sorted by due date (the nearest date first, tasks without a date at the end)
+- A dark theme button in the top bar (the choice is saved on the phone)
 - Tasks are saved on the device (shared_preferences)
 
 ## Run it
@@ -32,4 +33,4 @@ A simple To-Do app built with Flutter and Dart.
 
 ## Status
 
-Practice project, work in progress. Next ideas: dark mode and a reminder when a task is due.
+Practice project, work in progress. Next ideas: a reminder when a task is due, and grouping tasks by day.
