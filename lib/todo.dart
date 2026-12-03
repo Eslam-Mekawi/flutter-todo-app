@@ -66,3 +66,59 @@ List<Todo> sortedByDueDate(List<Todo> todos) {
   });
   return list;
 }
+
+/// One group of tasks that we show under the same small title.
+class TodoGroup {
+  TodoGroup({required this.label, required this.todos});
+
+  /// The title above the group, for example "Today".
+  final String label;
+
+  /// The tasks in this group.
+  final List<Todo> todos;
+}
+
+/// Splits the tasks into day groups: Overdue, Today, Tomorrow, This week,
+/// Later, Earlier (finished tasks with an old date) and No date.
+/// Empty groups are not returned, so the list only shows what has tasks.
+List<TodoGroup> groupTodos(List<Todo> todos, DateTime now) {
+  final today = DateTime(now.year, now.month, now.day);
+  final groups = <String, List<Todo>>{
+    'Overdue': <Todo>[],
+    'Today': <Todo>[],
+    'Tomorrow': <Todo>[],
+    'This week': <Todo>[],
+    'Later': <Todo>[],
+    'Earlier': <Todo>[],
+    'No date': <Todo>[],
+  };
+
+  for (final todo in todos) {
+    final due = todo.dueDate;
+    if (due == null) {
+      groups['No date']!.add(todo);
+      continue;
+    }
+    final day = DateTime(due.year, due.month, due.day);
+    final days = day.difference(today).inDays;
+    if (days < 0) {
+      // A finished task is not late, so it goes to "Earlier".
+      groups[todo.done ? 'Earlier' : 'Overdue']!.add(todo);
+    } else if (days == 0) {
+      groups['Today']!.add(todo);
+    } else if (days == 1) {
+      groups['Tomorrow']!.add(todo);
+    } else if (days <= 7) {
+      groups['This week']!.add(todo);
+    } else {
+      groups['Later']!.add(todo);
+    }
+  }
+
+  final result = <TodoGroup>[];
+  for (final entry in groups.entries) {
+    if (entry.value.isEmpty) continue;
+    result.add(TodoGroup(label: entry.key, todos: entry.value));
+  }
+  return result;
+}
