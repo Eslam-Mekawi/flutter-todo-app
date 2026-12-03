@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'settings.dart';
 import 'task_tile.dart';
 import 'todo.dart';
 import 'todo_storage.dart';
@@ -7,9 +8,40 @@ import 'todo_storage.dart';
 /// The app starts here. runApp() shows our first widget on the screen.
 void main() => runApp(const TodoApp());
 
-/// The root of the app. It sets the app title and the theme (colors).
-class TodoApp extends StatelessWidget {
+/// The root of the app. It sets the app title and the theme (colors),
+/// and it remembers if the user chose the dark theme.
+class TodoApp extends StatefulWidget {
   const TodoApp({super.key});
+
+  @override
+  State<TodoApp> createState() => _TodoAppState();
+}
+
+class _TodoAppState extends State<TodoApp> {
+  /// Reads and saves the theme choice on the phone.
+  final Settings _settings = Settings();
+
+  /// true when the dark theme is on.
+  bool _dark = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadTheme();
+  }
+
+  /// Reads the saved choice when the app opens.
+  Future<void> _loadTheme() async {
+    final dark = await _settings.loadDarkMode();
+    if (!mounted) return;
+    setState(() => _dark = dark);
+  }
+
+  /// Switches between the light and the dark theme and saves the choice.
+  Future<void> _toggleTheme() async {
+    setState(() => _dark = !_dark);
+    await _settings.saveDarkMode(_dark);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -19,7 +51,18 @@ class TodoApp extends StatelessWidget {
         colorSchemeSeed: Colors.teal,
         useMaterial3: true,
       ),
-      home: const TodoPage(),
+      // The dark version of the same colors.
+      darkTheme: ThemeData(
+        colorSchemeSeed: Colors.teal,
+        brightness: Brightness.dark,
+        useMaterial3: true,
+      ),
+      // MaterialApp picks theme or darkTheme from this value.
+      themeMode: _dark ? ThemeMode.dark : ThemeMode.light,
+      home: TodoPage(
+        darkMode: _dark,
+        onToggleTheme: _toggleTheme,
+      ),
     );
   }
 }
@@ -30,7 +73,17 @@ enum TodoFilter { all, active, done }
 /// The main screen. It is a StatefulWidget because the list of tasks
 /// changes while the app runs (we add, edit, check and delete tasks).
 class TodoPage extends StatefulWidget {
-  const TodoPage({super.key});
+  const TodoPage({
+    super.key,
+    required this.darkMode,
+    required this.onToggleTheme,
+  });
+
+  /// true when the dark theme is on. We use it to pick the button icon.
+  final bool darkMode;
+
+  /// Called when the user taps the theme button.
+  final VoidCallback onToggleTheme;
 
   @override
   State<TodoPage> createState() => _TodoPageState();
@@ -235,6 +288,14 @@ class _TodoPageState extends State<TodoPage> {
       appBar: AppBar(
         title: const Text('My Tasks'),
         centerTitle: true,
+        actions: [
+          // One tap switches between the light and the dark theme.
+          IconButton(
+            icon: Icon(widget.darkMode ? Icons.light_mode : Icons.dark_mode),
+            tooltip: widget.darkMode ? 'Light theme' : 'Dark theme',
+            onPressed: widget.onToggleTheme,
+          ),
+        ],
         // A thin bar under the title that shows how many tasks are done.
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(4),
