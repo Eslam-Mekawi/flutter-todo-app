@@ -281,6 +281,35 @@ class _TodoPageState extends State<TodoPage> {
       ? 0
       : _todos.where((t) => t.done).length / _todos.length;
 
+  /// One task row, with the swipe to delete it.
+  Widget _buildTile(Todo todo) {
+    // The place of this task in the full list (the list may be filtered).
+    final realIndex = _todos.indexOf(todo);
+    // Dismissible lets the user swipe a task to the left to delete it.
+    return Dismissible(
+      key: ObjectKey(todo),
+      direction: DismissDirection.endToStart,
+      // The red area that appears behind the task while swiping.
+      background: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        padding: const EdgeInsets.only(right: 24),
+        alignment: Alignment.centerRight,
+        decoration: BoxDecoration(
+          color: Colors.red.shade400,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: const Icon(Icons.delete, color: Colors.white),
+      ),
+      onDismissed: (_) => _delete(realIndex),
+      child: TaskTile(
+        todo: todo,
+        onToggle: () => _toggle(realIndex),
+        onEdit: () => _showEditor(index: realIndex),
+        onDelete: () => _delete(realIndex),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final visible = _visible;
@@ -363,40 +392,16 @@ class _TodoPageState extends State<TodoPage> {
                         ? 'No tasks in this filter.'
                         : 'No tasks match your search.',
               )
-            : ListView.builder(
+            : ListView(
               key: const ValueKey('list'),
-              itemCount: visible.length,
-              itemBuilder: (context, index) {
-                final todo = visible[index];
-                // The place of this task in the full list (the list may be filtered).
-                final realIndex = _todos.indexOf(todo);
-                // Dismissible lets the user swipe a task to the left to delete it.
-                return Dismissible(
-                  key: ObjectKey(todo),
-                  direction: DismissDirection.endToStart,
-                  // The red area that appears behind the task while swiping.
-                  background: Container(
-                    margin:
-                        const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                    padding: const EdgeInsets.only(right: 24),
-                    alignment: Alignment.centerRight,
-                    decoration: BoxDecoration(
-                      color: Colors.red.shade400,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Icon(Icons.delete, color: Colors.white),
-                  ),
-                  onDismissed: (_) => _delete(realIndex),
-                  child: TaskTile(
-                    todo: todo,
-                    onToggle: () => _toggle(realIndex),
-                    onEdit: () => _showEditor(index: realIndex),
-                    onDelete: () => _delete(realIndex),
-                  ),
-                );
-              },
-            ),
-          ),
+              padding: const EdgeInsets.only(bottom: 90),
+              children: [
+                for (final group in groupTodos(visible, DateTime.now())) ...[
+                  _GroupHeader(label: group.label, count: group.todos.length),
+                  for (final todo in group.todos) _buildTile(todo),
+                ],
+              ],
+            )
         ],
       ),
       // The + button opens the dialog to add a new task.
@@ -435,3 +440,28 @@ class _EmptyState extends StatelessWidget {
   }
 }
 
+/// The small title above a group of tasks, for example "Today (2)".
+class _GroupHeader extends StatelessWidget {
+  const _GroupHeader({required this.label, required this.count});
+
+  /// The name of the group.
+  final String label;
+
+  /// How many tasks are in the group.
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 2),
+      child: Text(
+        '$label ($count)',
+        style: theme.textTheme.labelLarge?.copyWith(
+          color: theme.colorScheme.primary,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+    );
+  }
+}
