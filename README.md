@@ -12,6 +12,7 @@ A simple To-Do app built with Flutter and Dart.
 - Optional due date for each task (red when overdue)
 - Filter buttons: All, Not done, Done
 - A search box to find a task by its title
+- One button removes all the finished tasks at once, with Undo
 - Tasks are grouped by day (Overdue, Today, Tomorrow, This week, Later) under small titles
 - Tasks are sorted by due date (the nearest date first, tasks without a date at the end)
 - Tasks are saved on the device (shared_preferences)
