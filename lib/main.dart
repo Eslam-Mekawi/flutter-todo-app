@@ -276,6 +276,29 @@ class _TodoPageState extends State<TodoPage> {
     }
   }
 
+  /// Removes every finished task. The Undo button puts them all back.
+  Future<void> _clearDone() async {
+    final removed = _todos.where((t) => t.done).toList();
+    if (removed.isEmpty) return;
+    setState(() => _todos.removeWhere((t) => t.done));
+    await _save();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('Cleared ${removed.length} finished tasks'),
+          action: SnackBarAction(
+            label: 'Undo',
+            onPressed: () async {
+              setState(() => _todos.addAll(removed));
+              await _save();
+            },
+          ),
+        ),
+      );
+  }
+
   /// How much of the list is done, from 0.0 to 1.0.
   double get _progress => _todos.isEmpty
       ? 0
@@ -318,6 +341,13 @@ class _TodoPageState extends State<TodoPage> {
         title: const Text('My Tasks'),
         centerTitle: true,
         actions: [
+          // Shown only when there is a finished task to remove.
+          if (_todos.any((t) => t.done))
+            IconButton(
+              icon: const Icon(Icons.delete_sweep),
+              tooltip: 'Clear finished tasks',
+              onPressed: _clearDone,
+            ),
           // One tap switches between the light and the dark theme.
           IconButton(
             icon: Icon(widget.darkMode ? Icons.light_mode : Icons.dark_mode),
