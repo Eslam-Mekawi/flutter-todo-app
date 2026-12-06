@@ -412,26 +412,32 @@ class _TodoPageState extends State<TodoPage> {
           ),
           Expanded(
             child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 300),
-        child: visible.isEmpty
-            ? _EmptyState(
-                key: ValueKey('empty-$_filter'),
-                message: _todos.isEmpty
-                    ? 'No tasks yet. Tap + to add one.'
-                    : _search.trim().isEmpty
-                        ? 'No tasks in this filter.'
-                        : 'No tasks match your search.',
-              )
-            : ListView(
-              key: const ValueKey('list'),
-              padding: const EdgeInsets.only(bottom: 90),
-              children: [
-                for (final group in groupTodos(visible, DateTime.now())) ...[
-                  _GroupHeader(label: group.label, count: group.todos.length),
-                  for (final todo in group.todos) _buildTile(todo),
-                ],
-              ],
-            )
+              duration: const Duration(milliseconds: 300),
+              child: visible.isEmpty
+                  ? _EmptyState(
+                      key: ValueKey('empty-$_filter'),
+                      message: _todos.isEmpty
+                          ? 'No tasks yet. Tap + to add one.'
+                          : _search.trim().isEmpty
+                              ? 'No tasks in this filter.'
+                              : 'No tasks match your search.',
+                    )
+                  : ListView(
+                      key: const ValueKey('list'),
+                      padding: const EdgeInsets.only(bottom: 90),
+                      children: [
+                        for (final group
+                            in groupTodos(visible, DateTime.now())) ...[
+                          _GroupHeader(
+                            label: group.label,
+                            count: group.todos.length,
+                          ),
+                          for (final todo in group.todos) _buildTile(todo),
+                        ],
+                      ],
+                    ),
+            ),
+          ),
         ],
       ),
       // The + button opens the dialog to add a new task.
